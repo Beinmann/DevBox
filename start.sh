@@ -356,6 +356,21 @@ fi
 # --remove-orphans: drops the sidecar if Tailscale was turned off since the
 # last start.
 compose up --pull never -d --remove-orphans
+# `up` returns as soon as the sidecar's process runs, but the node only joins
+# the tailnet a few seconds later (the entrypoint's background login). Wait
+# for it here, so whatever runs next (--run "hatch start" via hatch_start.sh,
+# the tmux attach, the HTTPS port restore) starts on a box that is already
+# reachable over Tailscale, instead of racing the registration. Best effort:
+# never fails the start (no-op once the node is Running, i.e. on a re-run).
+if [ -n "$TS_ENABLED" ]; then
+  ts_ready=""
+  for _ in $(seq 60); do
+    if compose exec -T tailscale tailscale status --json 2>/dev/null \
+         | grep -q '"BackendState": *"Running"'; then ts_ready=1; break; fi
+    sleep 1
+  done
+  [ -n "$ts_ready" ] || echo "==> Tailscale node not Running yet after 60s; continuing (check ./tsrenew.sh)." >&2
+fi
 # Restore the HTTPS port mappings saved by ./tsports.sh (no-op without a
 # saved ./https-ports; never fails the start).
 if [ -n "$TS_ENABLED" ] && [ -s ./https-ports ]; then

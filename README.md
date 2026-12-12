@@ -75,9 +75,10 @@ Options:
 
 `--run` takes precedence over `--enter`/`--no-enter`.
 
-Shortcut: `./start_hatch.sh` is `./start.sh --run "hatch start"`; extra
+Shortcut: `./hatch_start.sh` is `./start.sh --run "hatch start"`; extra
 arguments are passed on to `start.sh`. Use it when you reach the devbox
-through Hatch.
+through Hatch. It is enough on its own (no `./start.sh` first): `start.sh`
+waits until the Tailscale node is on the tailnet before the command runs.
 
 To tear the container down when you're done with it:
 
